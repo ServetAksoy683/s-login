@@ -1,0 +1,210 @@
+# =========================================
+#  Wild MC Store - urunler
+#  Degistirdikten sonra oyunda/konsolda: /sstore reload
+#
+#  Teslimat: odeme onaylaninca "items" oyuncunun envanterine eklenir (doluysa yere dusurulur),
+#  "commands" konsoldan calistirilir (%player% = oyuncu adi). Ikisi de kullanilabilir.
+#  enabled: false olan urunler uygulamada gorunmez ve satin alinamaz.
+#
+#  Buyu isimleri: efficiency, unbreaking, mending, sharpness, looting, fortune, protection ...
+#  name/lore MiniMessage formatindadir (<gold>, <bold> vb.).
+#  icon (uygulamadaki ikon): land crown shield key box sword pick globe cube
+# =========================================
+
+categories:
+  smp:
+    label: "SMP"
+    icon: "pick"
+  towny:
+    label: "Towny"
+    icon: "land"
+
+# Haritalar sekmesi. status: open | soon
+worlds:
+  - key: smp
+    name: "SMP 1"
+    status: open
+    version: "1.21"
+    size: ""
+    note: ""
+  - key: towny
+    name: "TOWNY"
+    status: open
+    version: "1.21"
+    size: ""
+    note: "Canlı harita"
+    url: "http://141.95.34.176:25625/"
+
+# Ana sayfadaki haberler (bos birakirsan bolum gizlenir)
+# news:
+#   - title: "Sezon 2 başladı"
+#     text: "Yeni dünyalar açıldı."
+#     date: "15 Kasım"
+#     tag: "Duyuru"
+news: []
+
+products:
+  # ------------------------------------------------------------------ SMP (aktif, esya teslimi)
+  smp-starter:
+    enabled: true
+    category: smp
+    name: "SMP Başlangıç Kiti"
+    price: 29
+    icon: box
+    color: "#b5642a"
+    featured: true
+    short: "Demir set, yemek ve temel araçlar."
+    description: "SMP'ye sağlam başlamak isteyenler için. Tam demir zırh, demir araçlar ve yemek, doğrudan envanterine eklenir."
+    details:
+      - "Tam demir zırh seti (kask, göğüslük, pantolon, bot)"
+      - "Demir kılıç, kazma, balta ve kürek"
+      - "32 adet pişmiş et"
+      - "64 adet meşale"
+    items:
+      - { material: IRON_HELMET }
+      - { material: IRON_CHESTPLATE }
+      - { material: IRON_LEGGINGS }
+      - { material: IRON_BOOTS }
+      - { material: IRON_SWORD }
+      - { material: IRON_PICKAXE }
+      - { material: IRON_AXE }
+      - { material: IRON_SHOVEL }
+      - { material: COOKED_BEEF, amount: 32 }
+      - { material: TORCH, amount: 64 }
+
+  smp-diamond-tools:
+    enabled: true
+    category: smp
+    name: "Elmas Kazma Seti"
+    price: 69
+    icon: pick
+    color: "#2aa3a8"
+    featured: true
+    short: "Verimlilik V büyülü kazma, kürek ve balta."
+    description: "Kazı ve kereste işini hızlandıran, onarılabilir ve dayanıklı büyülü elmas araç seti."
+    details:
+      - "Elmas kazma: Verimlilik V, Kırılmazlık III, Tamir"
+      - "Elmas kürek: Verimlilik V, Kırılmazlık III"
+      - "Elmas balta: Verimlilik V, Kırılmazlık III"
+    items:
+      - material: DIAMOND_PICKAXE
+        name: "<aqua><bold>Wild Kazma"
+        enchants: { efficiency: 5, unbreaking: 3, mending: 1 }
+      - material: DIAMOND_SHOVEL
+        name: "<aqua><bold>Wild Kürek"
+        enchants: { efficiency: 5, unbreaking: 3 }
+      - material: DIAMOND_AXE
+        name: "<aqua><bold>Wild Balta"
+        enchants: { efficiency: 5, unbreaking: 3 }
+
+  # ------------------------------------------------------------------ SMP (komut gerekir - ayarlayinca enabled: true yap)
+  smp-vip:
+    enabled: false
+    category: smp
+    name: "VIP Rütbesi"
+    price: 129
+    icon: crown
+    color: "#c98a10"
+    featured: true
+    short: "Özel etiket, ek ev hakkı ve sıra önceliği."
+    description: "Rütbe komutu LuckPerms gibi bir yetki eklentisine bağlıdır."
+    details: ["Özel etiket", "Ek ev hakkı", "Sıra önceliği"]
+    commands:
+      - "lp user %player% parent add vip"
+
+  smp-extra-homes:
+    enabled: false
+    category: smp
+    name: "Ek Ev Işınlanma Hakkı"
+    price: 35
+    icon: globe
+    color: "#3a74b8"
+    short: "Hesabına 2 ekstra ev noktası ekler."
+    description: "Komut kullandığın ev eklentisine göre ayarlanmalı."
+    details: ["2 ekstra ev noktası"]
+    commands:
+      - "# ev eklentine uygun komutu buraya yaz"
+
+  smp-chest:
+    enabled: false
+    category: smp
+    name: "Ek Sandık Alanı"
+    price: 55
+    icon: cube
+    color: "#6b7a3a"
+    short: "Uzaktan erişimli 54 slotluk depo."
+    description: "Depo eklentisine bağlıdır."
+    details: ["54 slotluk uzaktan depo"]
+    commands:
+      - "# depo eklentine uygun komutu buraya yaz"
+
+  smp-legend-key:
+    enabled: false
+    category: smp
+    name: "Efsane Anahtarı"
+    price: 45
+    icon: key
+    color: "#8a4fb0"
+    short: "Nadir ödüllü efsane sandığını açar."
+    description: "Sandık/crate eklentisine bağlıdır."
+    details: ["1 adet efsane anahtarı"]
+    commands:
+      - "# crate eklentine uygun komutu buraya yaz"
+
+  # ------------------------------------------------------------------ TOWNY (Towny dünyası hazır olunca aç)
+  towny-land-pack:
+    enabled: false
+    category: towny
+    name: "Arazi Genişletme Paketi"
+    price: 79
+    icon: land
+    color: "#3c8d4a"
+    featured: true
+    short: "Kasabana 5 ek chunk alanı kazandırır."
+    description: "S-Towny'ye 'bonus arazi' komutu eklenince bağlanacak."
+    details: ["5 ek chunk"]
+    commands:
+      - "# S-Towny bonus arazi komutu"
+
+  towny-mayor:
+    enabled: false
+    category: towny
+    name: "Belediye Başkanı Rütbesi"
+    price: 149
+    icon: crown
+    color: "#c98a10"
+    short: "Kasaba yönetimi ve özel etiket yetkisi."
+    description: "Rütbe eklentisine bağlıdır."
+    details: ["Özel etiket"]
+    commands:
+      - "# rütbe komutu"
+
+  towny-shield:
+    enabled: false
+    category: towny
+    name: "Koruma Kalkanı 7 Gün"
+    price: 59
+    icon: shield
+    color: "#3a74b8"
+    short: "Kasabanı 7 gün boyunca saldırılardan korur."
+    description: "S-Towny'ye kalkan özelliği eklenince bağlanacak."
+    details: ["7 gün koruma"]
+    commands:
+      - "# S-Towny kalkan komutu"
+
+  towny-sword:
+    enabled: false
+    category: towny
+    name: "Efsanevi Kılıç"
+    price: 99
+    icon: sword
+    color: "#b8433a"
+    short: "Büyülü, isimli ve benzersiz görünümlü kılıç."
+    description: "Keskinlik V, Yağma III, Kırılmazlık III ve Tamir büyülü, özel isimli netherite kılıç."
+    details: ["Keskinlik V", "Yağma III", "Kırılmazlık III", "Tamir"]
+    items:
+      - material: NETHERITE_SWORD
+        name: "<red><bold>Efsanevi Kılıç"
+        lore:
+          - "<gray>Wild MC Store"
+        enchants: { sharpness: 5, looting: 3, unbreaking: 3, mending: 1 }

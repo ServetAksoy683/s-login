@@ -1,0 +1,34 @@
+# Koleksiyon ekrani. Uygulamadaki yonetici panelinden gizle/goster yapabilirsin.
+# files: Oraxen items klasorundeki dosyalar (icindeki TUM esyalar), items: tek tek Oraxen id'leri.
+# link: bagli karakter setleri (uygulamada "Bagli" olarak gosterilir).
+categories:
+  kozmik:
+    name: Kozmikler
+    sets:
+      kozmik: { name: Kozmik Kertenkele, files: [kozmik.yml] }
+  marvel:
+    name: Marvel
+    sets:
+      spiderman: { name: Spider-Man, files: [spiderman.yml] }
+      loki: { name: Loki, files: [loki.yml], link: [thor] }
+      thor: { name: Thor, files: [doomsday_thor_armor.yml], items: [mjolnir_doomsday, stormbreaker_doomsday], link: [odinforce, loki] }
+      odinforce: { name: Odinforce Thor, files: [odinforce_thor_armor.yml], items: [mjolnir_odinforce, stormbreaker_odinforce], link: [thor] }
+      doom: { name: Dr. Doom, files: [doom_armor.yml], link: [god_emperor_doom] }
+      god_emperor_doom: { name: God Emperor Doom, files: [god_emperor_doom_armor.yml], link: [doom] }
+      sentry: { name: Sentry, files: [mcu_sentry_armor.yml], link: [void] }
+      void: { name: The Void, files: [mcu_void_armor.yml], link: [sentry] }
+  battlepass:
+    name: Battlepass
+    sets:
+      carnivoret: { name: Carnivoret, files: [carnivoret_weapon_set.yml] }
+      kis_askeri: { name: Kış Askeri, files: [frostbite_set.yml] }
+      noel: { name: Noel Baba, files: [xmas.yml] }
+  usuit:
+    name: U-Suit
+    sets:
+      isilti: { name: Işıltı Lordu, files: [imperial_drakegoat_armaments_white.yml], link: [karanlik] }
+      karanlik: { name: Karanlık Lordu, files: [imperial_drakegoat_armaments.yml], link: [isilti] }
+  classic:
+    name: Classic
+    sets:
+      frost: { name: Frost Hunter, files: [frost.yml] }

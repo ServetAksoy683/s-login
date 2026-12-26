@@ -1,0 +1,43 @@
+# 7 gunluk yilbasi giris odulu. Her oyuncu gunde 1 odul alir (gun kacirirsa sira bozulmaz).
+# start: etkinligin baslangici (yyyy-MM-dd). Bos birakirsan eklentinin ilk calistigi gun yazilir.
+# days: etkinlik kac gun acik kalacak.
+enabled: true
+title: Yılbaşı Günlük Girişi
+start: ""
+days: 30
+rewards:
+  "1":
+    name: Hoş Geldin Hediyesi
+    icon: coin
+    commands: ["eco give %player% 2500"]
+  "2":
+    name: 16 Altın Elma
+    icon: apple
+    commands: ["minecraft:give %player% golden_apple 16"]
+  "3":
+    name: Doomsday Kasa Anahtarı
+    icon: key
+    commands: ["crate giveKey doomsdaykasasianahtari %player% 1"]
+  "4":
+    name: 2 Ölümsüzlük Totemi
+    icon: totem
+    commands: ["minecraft:give %player% totem_of_undying 1", "minecraft:give %player% totem_of_undying 1"]
+  "5":
+    name: 4 Netherite Külçesi + 5000
+    icon: ingot
+    commands: ["minecraft:give %player% netherite_ingot 4", "eco give %player% 5000"]
+  "6":
+    name: 2 Doomsday Anahtarı + Büyülü Altın Elma
+    icon: key
+    commands: ["crate giveKey doomsdaykasasianahtari %player% 2", "minecraft:give %player% enchanted_golden_apple 1"]
+  "7":
+    name: Frost Hunter Seti
+    icon: frost
+    oraxen: frost_sword
+    commands:
+      - "oraxen give %player% frost_helmet 1"
+      - "oraxen give %player% frost_chestplate 1"
+      - "oraxen give %player% frost_leggings 1"
+      - "oraxen give %player% frost_boots 1"
+      - "oraxen give %player% frost_sword 1"
+      - "oraxen give %player% frost_pickaxe 1"

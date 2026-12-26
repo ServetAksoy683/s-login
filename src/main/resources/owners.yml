@@ -1,0 +1,34 @@
+# Koleksiyon ekraninda "sahip" gorunecek esyalar (oyundaki envanterden bagimsiz, esya VERMEZ).
+# "*" = hepsi, "set:<collections.yml set adi>" = setin tamami, ya da tek tek Oraxen id.
+# Dosyayi degistirince uygulamada Koleksiyon'u yeniden acmak yeterli.
+players:
+  servetaksoyy: ["*"]
+  benlanetali:
+    - carnivoret_chestplate
+    - carnivoret_leggings
+    - carnivoret_boots
+    - carnivoret_weapon_set_hat
+    - carnivoret_weapon_set_wing
+    - carnivoret_weapon_set_pickaxe
+    - carnivoret_weapon_set_sword
+    - carnivoret_weapon_set_shield
+    - carnivoret_weapon_set_scythe
+  pampa:
+    - carnivoret_chestplate
+    - carnivoret_leggings
+    - carnivoret_boots
+    - carnivoret_weapon_set_hat
+    - carnivoret_weapon_set_wing
+    - carnivoret_weapon_set_pickaxe
+    - carnivoret_weapon_set_sword
+    - carnivoret_weapon_set_shield
+  kyaew:
+    - frostbite_helmet
+    - frostbite_chestplate
+    - frostbite_leggings
+    - frostbite_boots
+    - frostbite_shield
+    - frostbite_mace
+    - frostbite_sword
+    - frostbite_wings
+    - frostbite_pickaxe
