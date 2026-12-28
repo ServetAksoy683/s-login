@@ -75,7 +75,11 @@ class ApiV3 {
         this.assistant = new Assistant(plugin, store);
     }
 
+    private Social social;
+
     boolean route(HttpExchange ex, String method, String path) throws Exception {
+        if (social == null) social = new Social(store, api);
+        if (social.route(ex, method, path)) return true;
         boolean get = method.equals("GET"), post = method.equals("POST");
         if (get && path.equals("/api/feed")) {
             api.auth(ex);
