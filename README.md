@@ -1,4 +1,4 @@
-# S-Login (v1.3.0) + Wild MC Store API
+# S-Login (v3.2.0) + Wild MC Store API
 
 Giris (login) plugini + magaza modulu. Magaza kapaliysa plugin eskisi gibi calisir (`store.enabled: false`).
 
@@ -30,3 +30,9 @@ Giris (login) plugini + magaza modulu. Magaza kapaliysa plugin eskisi gibi calis
 - Bakiye (sikke): urun fiyati "Bakiye" secilirse oyuncunun oyundaki parasindan (Vault/Essentials) duser; uygulamada bakiye gorunur.
 - Teslimat komutlarinda %player% ve %amount%; rutbe grubu alani (LuckPerms).
 - Towny harita adresi uygulamada tam ekran gosterilir (products.yml -> worlds -> url).
+
+## v3.2.0
+- Profil, takip, karsilikli takiplesince sohbet, avatar ve cerceve magazasi (oyun ici bakiye), urun yorumlari ve satis sayisi.
+- Asistan sepete urun onerir; satin alma yalnizca kullanici onaylayinca olur.
+- Bu veriler `plugins/S-Login/social.json` dosyasinda (sohbet mesajlari dahil, sifrelenmeden) durur. Yedegini al.
+- Gunluk giris `daily.yml` -> `end` tarihinde biter.

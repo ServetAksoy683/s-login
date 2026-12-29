@@ -20,8 +20,12 @@ public class AppData {
     private JsonObject root = new JsonObject();
 
     public AppData(SLogin plugin) {
+        this(plugin, "appdata.json");
+    }
+
+    public AppData(SLogin plugin, String fileName) {
         this.plugin = plugin;
-        this.file = new File(plugin.getDataFolder(), "appdata.json");
+        this.file = new File(plugin.getDataFolder(), fileName);
     }
 
     public synchronized void load() {
@@ -30,8 +34,8 @@ public class AppData {
         try {
             root = JsonParser.parseString(Files.readString(file.toPath(), StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (Exception e) {
-            plugin.getLogger().severe("appdata.json okunamadi, yedeklendi: " + e.getMessage());
-            file.renameTo(new File(file.getParentFile(), "appdata.bozuk." + System.currentTimeMillis() + ".json"));
+            plugin.getLogger().severe("" + file.getName() + " okunamadi, yedeklendi: " + e.getMessage());
+            file.renameTo(new File(file.getParentFile(), file.getName() + ".bozuk." + System.currentTimeMillis()));
         }
     }
 
@@ -42,7 +46,7 @@ public class AppData {
             Files.writeString(tmp.toPath(), new Gson().toJson(root), StandardCharsets.UTF_8);
             Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
-            plugin.getLogger().warning("appdata.json kaydedilemedi: " + e.getMessage());
+            plugin.getLogger().warning(file.getName() + " kaydedilemedi: " + e.getMessage());
         }
     }
 

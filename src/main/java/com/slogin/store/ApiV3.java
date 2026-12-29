@@ -61,6 +61,7 @@ class ApiV3 {
     private final OraxenCatalog oraxen;
     private final BattlePass battlePass;
     private final Assistant assistant;
+    final ApiSocial social;
     private final SecureRandom random = new SecureRandom();
     private final Map<String, Ticket> tickets = new ConcurrentHashMap<>();
     private final Object claimLock = new Object();
@@ -73,12 +74,10 @@ class ApiV3 {
         this.oraxen = new OraxenCatalog(plugin);
         this.battlePass = new BattlePass(plugin);
         this.assistant = new Assistant(plugin, store);
+        this.social = new ApiSocial(plugin, store, api);
     }
 
-    private Social social;
-
     boolean route(HttpExchange ex, String method, String path) throws Exception {
-        if (social == null) social = new Social(store, api);
         if (social.route(ex, method, path)) return true;
         boolean get = method.equals("GET"), post = method.equals("POST");
         if (get && path.equals("/api/feed")) {
@@ -169,12 +168,44 @@ class ApiV3 {
             JsonObject b = api.body(ex, 200_000);
             JsonArray h = b.has("messages") && b.get("messages").isJsonArray() ? b.getAsJsonArray("messages") : new JsonArray();
             JsonObject o = new JsonObject();
-            o.addProperty("reply", assistant.reply(s.uuid(), s.name(), h));
+            cartActions(o, assistant.reply(s.uuid(), s.name(), h));
             api.sendJson(ex, 200, o);
         } else {
             return false;
         }
         return true;
+    }
+
+    private static final Pattern CART_TAG = Pattern.compile("\\[\\[SEPET:([^\\]]*)\\]\\]");
+
+    /** Asistanin [[SEPET:id*adet]] etiketini onay butonlarina cevirir; sadece satistaki urunler kabul edilir. */
+    private void cartActions(JsonObject out, String reply) {
+        java.util.Map<String, Integer> want = new java.util.LinkedHashMap<>();
+        java.util.regex.Matcher m = CART_TAG.matcher(reply);
+        int max = plugin.getConfig().getInt("store.max-qty", 10);
+        while (m.find()) {
+            for (String part : m.group(1).split(",")) {
+                String[] p = part.split("\\*");
+                String id = p[0].trim();
+                if (store.products().getActive(id) == null || want.size() >= 10) continue;
+                int qty = 1;
+                try {
+                    if (p.length > 1) qty = Integer.parseInt(p[1].trim());
+                } catch (NumberFormatException ignored) {
+                }
+                want.put(id, Math.max(1, Math.min(max, qty)));
+            }
+        }
+        String text = CART_TAG.matcher(reply).replaceAll("").strip();
+        out.addProperty("reply", text.isEmpty() ? "Aşağıdan kontrol edip onaylayabilirsin." : text);
+        JsonArray items = new JsonArray();
+        want.forEach((id, qty) -> {
+            JsonObject i = new JsonObject();
+            i.addProperty("id", id);
+            i.addProperty("qty", qty);
+            items.add(i);
+        });
+        out.add("cart", items);
     }
 
     private void ok(HttpExchange ex) throws Exception {
@@ -200,7 +231,7 @@ class ApiV3 {
         o.addProperty("collection", oraxen.available());
         o.addProperty("daily", dailyConfig().getBoolean("enabled", true));
         JsonObject app = new JsonObject();
-        app.addProperty("version", plugin.getConfig().getString("store.app.version", "3.0.0"));
+        app.addProperty("version", plugin.getConfig().getString("store.app.version", "3.2.0"));
         app.addProperty("force", plugin.getConfig().getBoolean("store.app.force-update", true));
         app.addProperty("windows", plugin.getConfig().getString("store.app.windows-url", ""));
         app.addProperty("android", plugin.getConfig().getString("store.app.android-url", ""));
@@ -545,7 +576,27 @@ class ApiV3 {
                 plugin.getLogger().warning("daily.yml guncellenemedi: " + e.getMessage());
             }
         }
+        // 3.2: etkinlik 10 Ocak'ta biter (dosyada "end" yoksa bir kez eklenir)
+        if (!y.contains("end")) {
+            y.set("end", "2027-01-10");
+            try {
+                y.save(f);
+            } catch (java.io.IOException e) {
+                plugin.getLogger().warning("daily.yml guncellenemedi: " + e.getMessage());
+            }
+        }
         return y;
+    }
+
+    /** Son gun (dahil). Bos ya da hatali ise sinir yok. */
+    private static LocalDate dailyEnd(YamlConfiguration y) {
+        Object v = y.get("end");
+        if (v instanceof java.util.Date d) return d.toInstant().atZone(ZoneId.of("UTC")).toLocalDate();
+        try {
+            return LocalDate.parse(String.valueOf(v));
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private LocalDate dailyStart(YamlConfiguration y) {
@@ -568,6 +619,8 @@ class ApiV3 {
         LocalDate today = LocalDate.now(ZONE), start = dailyStart(y);
         long since = ChronoUnit.DAYS.between(start, today);
         boolean open = y.getBoolean("enabled", true) && since >= 0 && since < y.getInt("days", 30);
+        LocalDate end = dailyEnd(y);
+        if (end != null && today.isAfter(end)) open = false;
         int count = 0;
         String last = "";
         synchronized (data) {
@@ -582,6 +635,7 @@ class ApiV3 {
         }
         JsonObject o = new JsonObject();
         o.addProperty("open", open);
+        if (end != null) o.addProperty("end", end.toString());
         o.addProperty("title", y.getString("title", "Günlük Giriş"));
         o.addProperty("count", count);
         o.addProperty("canClaim", open && count < 7 && !last.equals(today.toString()));

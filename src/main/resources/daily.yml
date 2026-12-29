@@ -5,6 +5,8 @@ enabled: true
 title: Yılbaşı Günlük Girişi
 start: ""
 days: 30
+# end: etkinligin son gunu (dahil).
+end: "2027-01-10"
 rewards:
   "1":
     name: Hoş Geldin Hediyesi

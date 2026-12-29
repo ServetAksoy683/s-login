@@ -40,6 +40,7 @@ public class StoreService {
     private final CoinService coins;
     private final AppData data;
     private ApiServer api;
+    private volatile java.util.function.Consumer<Order> paidHook;
 
     public StoreService(SLogin plugin) {
         this.plugin = plugin;
@@ -75,6 +76,10 @@ public class StoreService {
 
     public OrderManager orders() {
         return orders;
+    }
+
+    void onPaid(java.util.function.Consumer<Order> hook) {
+        this.paidHook = hook;
     }
 
     public AppData data() {
@@ -213,6 +218,8 @@ public class StoreService {
         if (!orders.markPaid(o)) {
             return false;
         }
+        java.util.function.Consumer<Order> hook = paidHook;
+        if (hook != null) hook.accept(o);
         plugin.getLogger().info("Siparis odendi: " + o.id + " (" + o.playerName + ", " + o.total + " TL) - " + by);
         Player p = Bukkit.getPlayer(o.target());
         if (p != null && plugin.sessions().isAuthenticated(o.target())) {

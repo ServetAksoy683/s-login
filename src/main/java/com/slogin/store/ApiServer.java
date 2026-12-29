@@ -417,6 +417,7 @@ public class ApiServer {
             JsonArray d = new JsonArray();
             for (String s : p.details) d.add(s);
             o.add("details", d);
+            v3.social.decorate(o, p.id);
             arr.add(o);
         }
         JsonObject out = new JsonObject();
