@@ -45,7 +45,7 @@ class ApiV3 {
             "İlk öğretmenimin adı?", "Doğduğum şehir?", "Çocukluk lakabım?", "En sevdiğim oyun (Minecraft dışında)?",
             "En sevdiğim renk?"};
     private static final List<String> THEMES = List.of("normal", "newyear", "winter", "halloween");
-    static final Pattern MEDIA_NAME = Pattern.compile("^[a-f0-9]{16}\\.(png|jpg|webp|mp4|webm)$");
+    static final Pattern MEDIA_NAME = Pattern.compile("^[a-f0-9]{16}\\.(png|jpg|gif|webp|mp4|webm)$");
     private static final ZoneId ZONE = ZoneId.of("Europe/Istanbul");
 
     private static class Ticket {
@@ -231,7 +231,7 @@ class ApiV3 {
         o.addProperty("collection", oraxen.available());
         o.addProperty("daily", dailyConfig().getBoolean("enabled", true));
         JsonObject app = new JsonObject();
-        app.addProperty("version", plugin.getConfig().getString("store.app.version", "3.2.0"));
+        app.addProperty("version", plugin.getConfig().getString("store.app.version", "3.3.0"));
         app.addProperty("force", plugin.getConfig().getBoolean("store.app.force-update", true));
         app.addProperty("windows", plugin.getConfig().getString("store.app.windows-url", ""));
         app.addProperty("android", plugin.getConfig().getString("store.app.android-url", ""));
@@ -371,7 +371,7 @@ class ApiV3 {
         byte[] bytes = ex.getRequestBody().readNBytes(max + 1);
         if (bytes.length > max) throw new StoreException(413, "TOO_LARGE", "Dosya çok büyük (en fazla " + max / 1048576 + " MB).");
         String ext = mediaExt(bytes);
-        if (ext == null) throw new StoreException(400, "BAD_MEDIA", "Sadece PNG, JPG, WEBP, MP4 ya da WEBM yüklenebilir.");
+        if (ext == null) throw new StoreException(400, "BAD_MEDIA", "Sadece PNG, JPG, GIF, WEBP, MP4 ya da WEBM yüklenebilir.");
         String name = hex(8) + "." + ext;
         Files.write(new File(mediaDir(), name).toPath(), bytes);
         JsonObject o = new JsonObject();
@@ -383,6 +383,7 @@ class ApiV3 {
         if (b.length < 12) return null;
         if ((b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') return "png";
         if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8) return "jpg";
+        if (b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8') return "gif";
         if (b[0] == 'R' && b[1] == 'I' && b[8] == 'W' && b[9] == 'E') return "webp";
         if (b[4] == 'f' && b[5] == 't' && b[6] == 'y' && b[7] == 'p') return "mp4";
         if ((b[0] & 0xFF) == 0x1A && b[1] == 0x45 && (b[2] & 0xFF) == 0xDF) return "webm";

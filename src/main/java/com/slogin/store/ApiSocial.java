@@ -104,6 +104,7 @@ class ApiSocial {
         this.db = new AppData(plugin, "social.json");
         db.load();
         seedSales();
+        seedStats();
         store.onPaid(this::recordSale);
     }
 
@@ -121,6 +122,35 @@ class ApiSocial {
         }
     }
 
+    /** Profil istatistikleri: siparis sayisi, harcanan TL, alinan etkinlik odulu. */
+    private JsonObject stats(UUID uuid) {
+        JsonObject o = new JsonObject();
+        synchronized (db) {
+            JsonObject all = db.obj("stats"), st = all.has(uuid.toString()) ? all.getAsJsonObject(uuid.toString()) : new JsonObject();
+            o.addProperty("orders", st.has("orders") ? st.get("orders").getAsInt() : 0);
+            o.addProperty("spent", st.has("tl") ? Math.round(st.get("tl").getAsDouble() * 100) / 100.0 : 0);
+        }
+        int events = 0;
+        AppData app = store.data();
+        synchronized (app) {
+            JsonObject daily = app.obj("daily");
+            if (daily.has(uuid.toString())) events += daily.getAsJsonObject(uuid.toString()).get("count").getAsInt();
+            for (Map.Entry<String, JsonElement> e : app.obj("bpClaims").entrySet()) {
+                if (e.getKey().startsWith(uuid + "@")) events += e.getValue().getAsJsonArray().size();
+            }
+        }
+        o.addProperty("events", events);
+        return o;
+    }
+
+    private void tally(Order o) {
+        JsonObject st = child(db.obj("stats"), o.uuid.toString());
+        st.addProperty("orders", (st.has("orders") ? st.get("orders").getAsInt() : 0) + 1);
+        if (!"coin".equals(o.currency) && !"balance".equals(o.method)) {
+            st.addProperty("tl", (st.has("tl") ? st.get("tl").getAsDouble() : 0) + o.total);
+        }
+    }
+
     private void count(Order o) {
         for (Order.Line l : o.lines) {
             JsonObject sold = db.obj("sold");
@@ -129,9 +159,24 @@ class ApiSocial {
         }
     }
 
+    private void seedStats() {
+        synchronized (db) {
+            if ("yes".equals(db.str("seededStats", ""))) return;
+            for (String status : new String[]{Order.PAID, Order.DELIVERED}) {
+                for (Order o : store.orders().withStatus(status, Integer.MAX_VALUE)) {
+                    // odul teslimatlari alisveris sayilmaz
+                    if (o.total > 0) tally(o);
+                }
+            }
+            db.put("seededStats", "yes");
+            db.save();
+        }
+    }
+
     private void recordSale(Order o) {
         synchronized (db) {
             count(o);
+            tally(o);
             db.save();
         }
     }
@@ -167,25 +212,42 @@ class ApiSocial {
         return child(db.obj("profiles"), uuid.toString());
     }
 
-    private JsonObject customAvatar(String id) {
+    private JsonObject custom(String id) {
         for (JsonElement e : db.arr("avatars")) {
             if (e.getAsJsonObject().get("id").getAsString().equals(id)) return e.getAsJsonObject();
         }
         return null;
     }
 
-    /** Baskalarina gosterilen kisa kimlik: ad, avatar, cerceve. */
+    /** Baskalarina gosterilen kisa kimlik: ad, avatar, cerceve. Kaldirilan gorunum varsayilana doner. */
     private JsonObject user(UUID uuid) {
         JsonObject p = profile(uuid), o = new JsonObject();
         String name = plugin.accounts().getName(uuid);
         o.addProperty("name", name == null ? get(p, "name", "?") : name);
-        String av = get(p, "avatar", "skin");
-        JsonObject custom = av.startsWith("u_") ? customAvatar(av) : null;
-        if (av.startsWith("u_") && custom == null) av = "skin";
+        String av = get(p, "avatar", "skin"), frame = get(p, "frame", "none");
+        JsonObject ca = av.startsWith("u_") ? custom(av) : null;
+        if (av.startsWith("u_") ? ca == null || !kindOf(ca).equals("avatar") : hidden(av)) av = "skin";
+        JsonObject cf = frame.startsWith("u_") ? custom(frame) : null;
+        if (frame.startsWith("u_") ? cf == null || !kindOf(cf).equals("frame") : hidden(frame)) {
+            frame = "none";
+            cf = null;
+        }
         o.addProperty("avatar", av);
-        if (custom != null) o.addProperty("img", custom.get("image").getAsString());
-        o.addProperty("frame", get(p, "frame", "none"));
+        if (ca != null && !av.equals("skin")) o.addProperty("img", ca.get("image").getAsString());
+        o.addProperty("frame", frame);
+        if (cf != null) {
+            o.addProperty("fimg", cf.get("image").getAsString());
+            o.addProperty("fmode", get(cf, "mode", "over"));
+        }
         return o;
+    }
+
+    private static String kindOf(JsonObject custom) {
+        return get(custom, "kind", "avatar");
+    }
+
+    private boolean hidden(String id) {
+        return db.obj("hidden").has(id);
     }
 
     private UUID byName(String name) throws StoreException {
@@ -264,8 +326,12 @@ class ApiSocial {
         return s;
     }
 
+    /** Uygulamadan verilen fiyat > config.yml > varsayilan. Cagiran db kilidini tutar. */
     private double priceOf(Cos c) {
-        return c.price <= 0 ? 0 : plugin.getConfig().getDouble("store.cosmetics.price." + c.id, c.price);
+        if (c.id.equals("skin") || c.id.equals("none")) return 0;
+        JsonObject set = db.obj("prices");
+        if (set.has(c.id)) return set.get(c.id).getAsDouble();
+        return Math.max(0, plugin.getConfig().getDouble("store.cosmetics.price." + c.id, c.price));
     }
 
     private boolean owns(JsonObject profile, String id) {
@@ -308,21 +374,18 @@ class ApiSocial {
             review(ex, api.auth(ex));
         } else if (post && path.equals("/api/reviews/delete")) {
             deleteReview(ex, api.auth(ex));
-        } else if (post && path.equals("/api/admin/avatars")) {
+        } else if (get && path.equals("/api/admin/cos")) {
             api.adminAuth(ex);
-            addAvatar(ex);
-        } else if (post && path.matches("/api/admin/avatars/u_[a-f0-9]+/delete")) {
+            adminList(ex);
+        } else if (post && path.equals("/api/admin/cos")) {
             api.adminAuth(ex);
-            String id = path.split("/")[4];
-            synchronized (db) {
-                JsonArray keep = new JsonArray();
-                for (JsonElement e : db.arr("avatars")) {
-                    if (!e.getAsJsonObject().get("id").getAsString().equals(id)) keep.add(e);
-                }
-                db.set("avatars", keep);
-                db.save();
-            }
-            ok(ex);
+            addCustom(ex);
+        } else if (post && path.equals("/api/admin/cos/update")) {
+            api.adminAuth(ex);
+            update(ex);
+        } else if (post && path.equals("/api/admin/cos/delete")) {
+            api.adminAuth(ex);
+            remove(ex);
         } else {
             return false;
         }
@@ -345,37 +408,68 @@ class ApiSocial {
             o.addProperty("followers", followers(s.uuid()).size());
             o.addProperty("following", following(s.uuid()).size());
             int n = 0;
+            long newest = 0;
+            JsonObject dms = db.obj("dms");
             for (UUID u : following(s.uuid())) {
-                if (follows(u, s.uuid())) n += unread(s.uuid(), u);
+                if (!follows(u, s.uuid())) continue;
+                n += unread(s.uuid(), u);
+                String k = pair(s.uuid(), u);
+                if (!dms.has(k) || dms.getAsJsonArray(k).size() == 0) continue;
+                JsonArray t = dms.getAsJsonArray(k);
+                JsonObject m = t.get(t.size() - 1).getAsJsonObject();
+                if (m.get("at").getAsLong() <= newest) continue;
+                newest = m.get("at").getAsLong();
+                JsonObject last = new JsonObject();
+                last.add("user", user(u));
+                last.addProperty("text", m.get("t").getAsString());
+                last.addProperty("at", newest);
+                o.add("last", last);
             }
             o.addProperty("unread", n);
         }
+        o.add("stats", stats(s.uuid()));
         api.sendJson(ex, 200, o);
+    }
+
+    private JsonObject item(String kind, String id, String name, double price) {
+        JsonObject o = new JsonObject();
+        o.addProperty("kind", kind);
+        o.addProperty("id", id);
+        o.addProperty("name", name);
+        o.addProperty("price", price);
+        return o;
+    }
+
+    /** Magaza listesi. admin=true ise kaldirilanlar da isaretli olarak gelir. */
+    private JsonArray items(boolean admin) {
+        JsonArray items = new JsonArray();
+        JsonArray own = db.arr("avatars");
+        // Yoneticinin ekledikleri (en yeni en ustte)
+        for (int i = own.size() - 1; i >= 0; i--) {
+            JsonObject a = own.get(i).getAsJsonObject();
+            JsonObject o = item(kindOf(a), a.get("id").getAsString(), a.get("name").getAsString(), a.get("price").getAsDouble());
+            o.addProperty("img", a.get("image").getAsString());
+            o.addProperty("mode", get(a, "mode", "over"));
+            o.addProperty("custom", true);
+            items.add(o);
+        }
+        for (Cos c : CATALOG.values()) {
+            if (!admin && hidden(c.id)) continue;
+            JsonObject o = item(c.kind, c.id, c.name, priceOf(c));
+            if (admin) o.addProperty("hidden", hidden(c.id));
+            items.add(o);
+        }
+        return items;
     }
 
     private void catalog(HttpExchange ex, ApiServer.Session s) throws Exception {
         JsonObject out = new JsonObject();
         synchronized (db) {
             JsonObject p = profile(s.uuid());
-            JsonArray items = new JsonArray();
-            for (Cos c : CATALOG.values()) {
-                JsonObject o = new JsonObject();
-                o.addProperty("kind", c.kind);
-                o.addProperty("id", c.id);
-                o.addProperty("name", c.name);
-                o.addProperty("price", priceOf(c));
-                o.addProperty("owned", priceOf(c) <= 0 || owns(p, c.id));
-                items.add(o);
-            }
-            for (JsonElement e : db.arr("avatars")) {
-                JsonObject a = e.getAsJsonObject(), o = new JsonObject();
-                o.addProperty("kind", "avatar");
-                o.addProperty("id", a.get("id").getAsString());
-                o.addProperty("name", a.get("name").getAsString());
-                o.addProperty("price", a.get("price").getAsDouble());
-                o.addProperty("img", a.get("image").getAsString());
-                o.addProperty("owned", a.get("price").getAsDouble() <= 0 || owns(p, a.get("id").getAsString()));
-                items.add(o);
+            JsonArray items = items(false);
+            for (JsonElement e : items) {
+                JsonObject o = e.getAsJsonObject();
+                o.addProperty("owned", o.get("price").getAsDouble() <= 0 || owns(p, o.get("id").getAsString()));
             }
             out.add("items", items);
             out.add("me", user(s.uuid()));
@@ -383,16 +477,113 @@ class ApiSocial {
         api.sendJson(ex, 200, out);
     }
 
-    /** Fiyat; urun yoksa hata. Cagiran db kilidini tutar. */
+    private void adminList(HttpExchange ex) throws Exception {
+        JsonObject out = new JsonObject();
+        synchronized (db) {
+            out.add("items", items(true));
+        }
+        api.sendJson(ex, 200, out);
+    }
+
+    private static double price(JsonObject b) throws StoreException {
+        double price;
+        try {
+            price = b.has("price") ? b.get("price").getAsDouble() : 0;
+        } catch (RuntimeException e) {
+            price = -1;
+        }
+        if (!Double.isFinite(price) || price < 0 || price > 1_000_000_000) {
+            throw new StoreException(400, "BAD_REQUEST", "Geçerli bir fiyat yaz.");
+        }
+        return price;
+    }
+
+    private void addCustom(HttpExchange ex) throws Exception {
+        JsonObject b = api.body(ex);
+        String name = clean(api.str(b, "name"), 30), image = api.str(b, "image");
+        String kind = api.str(b, "kind").equals("frame") ? "frame" : "avatar";
+        double price = price(b);
+        if (name.isEmpty()) throw new StoreException(400, "BAD_REQUEST", "Ad gerekli.");
+        if (!ApiV3.MEDIA_NAME.matcher(image).matches() || image.endsWith(".mp4") || image.endsWith(".webm")
+                || !new File(plugin.getDataFolder(), "store-media/" + image).isFile()) {
+            throw new StoreException(400, "BAD_MEDIA", "Bir resim ya da GIF yükle.");
+        }
+        synchronized (db) {
+            if (db.arr("avatars").size() >= 200) throw new StoreException(400, "LIMIT", "En fazla 200 özel görünüm.");
+            JsonObject a = new JsonObject();
+            byte[] r = new byte[6];
+            random.nextBytes(r);
+            StringBuilder id = new StringBuilder("u_");
+            for (byte x : r) id.append(String.format("%02x", x));
+            a.addProperty("id", id.toString());
+            a.addProperty("kind", kind);
+            a.addProperty("name", name);
+            a.addProperty("price", price);
+            a.addProperty("image", image);
+            if (kind.equals("frame")) a.addProperty("mode", api.str(b, "mode").equals("back") ? "back" : "over");
+            db.arr("avatars").add(a);
+            db.save();
+        }
+        adminList(ex);
+    }
+
+    /** Fiyat, ad ya da magazada gorunurluk. */
+    private void update(HttpExchange ex) throws Exception {
+        JsonObject b = api.body(ex);
+        String id = api.str(b, "id");
+        if (id.equals("skin") || id.equals("none")) {
+            throw new StoreException(400, "FIXED", "Varsayılan görünüm değiştirilemez.");
+        }
+        synchronized (db) {
+            Cos c = CATALOG.get(id);
+            JsonObject own = c == null ? custom(id) : null;
+            if (c == null && own == null) throw new StoreException(404, "NO_ITEM", "Bu görünüm artık yok.");
+            if (b.has("price")) {
+                if (own != null) own.addProperty("price", price(b));
+                else db.obj("prices").addProperty(id, price(b));
+            }
+            if (own != null && b.has("name")) {
+                String name = clean(api.str(b, "name"), 30);
+                if (!name.isEmpty()) own.addProperty("name", name);
+            }
+            if (c != null && b.has("hidden")) {
+                if (b.get("hidden").getAsBoolean()) db.obj("hidden").addProperty(id, true);
+                else db.obj("hidden").remove(id);
+            }
+            db.save();
+        }
+        adminList(ex);
+    }
+
+    /** Yoneticinin ekledigi gorunum ve dosyasi tamamen silinir. */
+    private void remove(HttpExchange ex) throws Exception {
+        String id = api.str(api.body(ex), "id");
+        synchronized (db) {
+            JsonArray keep = new JsonArray();
+            String file = "";
+            for (JsonElement e : db.arr("avatars")) {
+                JsonObject a = e.getAsJsonObject();
+                if (a.get("id").getAsString().equals(id)) file = a.get("image").getAsString();
+                else keep.add(a);
+            }
+            if (file.isEmpty()) throw new StoreException(404, "NO_ITEM", "Bu görünüm artık yok.");
+            db.set("avatars", keep);
+            db.save();
+            if (ApiV3.MEDIA_NAME.matcher(file).matches()) new File(plugin.getDataFolder(), "store-media/" + file).delete();
+        }
+        adminList(ex);
+    }
+
+    /** Fiyat; urun yoksa ya da kaldirildiysa hata. Cagiran db kilidini tutar. */
     private double[] lookup(String id, String[] kind) throws StoreException {
         Cos c = CATALOG.get(id);
-        if (c != null) {
+        if (c != null && !hidden(id)) {
             kind[0] = c.kind;
             return new double[]{priceOf(c)};
         }
-        JsonObject a = customAvatar(id);
+        JsonObject a = c == null ? custom(id) : null;
         if (a == null) throw new StoreException(404, "NO_ITEM", "Bu görünüm artık yok.");
-        kind[0] = "avatar";
+        kind[0] = kindOf(a);
         return new double[]{a.get("price").getAsDouble()};
     }
 

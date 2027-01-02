@@ -70,9 +70,9 @@ store:
   # Zorunlu uygulama guncellemesi. Yeni surum cikarinca version'u artir.
   # (Uygulamalar bu surumden eskiyse guncelleme ekrani gosterir.)
   app:
-    version: "3.2.0"
+    version: "3.3.0"
     force-update: true
-    windows-url: "https://github.com/ServetAksoy683/WildMC-Store/releases/download/windows/WildMC-Store-Kurulum-3.2.0.exe"
+    windows-url: "https://github.com/ServetAksoy683/WildMC-Store/releases/download/windows/WildMC-Store-Kurulum-3.3.0.exe"
     android-url: "https://github.com/ServetAksoy683/WildMC-Store/releases/download/latest/WildMC-Store.apk"
     notes: "Profil, sohbet, avatar ve cerceveler, urun yorumlari, asistanla sepete ekleme!"
   # Avatar / cerceve fiyatlari (oyun ici bakiye). Yazmazsan varsayilan fiyat kullanilir.

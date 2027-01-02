@@ -1,4 +1,4 @@
-# S-Login (v3.2.0) + Wild MC Store API
+# S-Login (v3.3.0) + Wild MC Store API
 
 Giris (login) plugini + magaza modulu. Magaza kapaliysa plugin eskisi gibi calisir (`store.enabled: false`).
 
@@ -30,6 +30,12 @@ Giris (login) plugini + magaza modulu. Magaza kapaliysa plugin eskisi gibi calis
 - Bakiye (sikke): urun fiyati "Bakiye" secilirse oyuncunun oyundaki parasindan (Vault/Essentials) duser; uygulamada bakiye gorunur.
 - Teslimat komutlarinda %player% ve %amount%; rutbe grubu alani (LuckPerms).
 - Towny harita adresi uygulamada tam ekran gosterilir (products.yml -> worlds -> url).
+
+## v3.3.0
+
+- Yönetici: avatar ve çerçeve ekleme (PNG/JPG/WEBP/GIF), fiyat belirleme, mağazadan kaldırma ve geri getirme.
+- Profil istatistikleri (toplam alışveriş, harcanan TL, etkinlik).
+- Uygulama: yeni siyah-altın arayüz, Keşfet, yeni Battlepass ekranı.
 
 ## v3.2.0
 - Profil, takip, karsilikli takiplesince sohbet, avatar ve cerceve magazasi (oyun ici bakiye), urun yorumlari ve satis sayisi.
